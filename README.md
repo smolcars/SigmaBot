@@ -140,25 +140,33 @@ timeline when the application calls `Deno.openKv()`.
 
 ## Configuration
 
-| Variable                   | Default           | Purpose                                             |
-| -------------------------- | ----------------- | --------------------------------------------------- |
-| `AI_PROVIDER`              | `moonshot`        | `claude`, `openai`, `moonshot` (Kimi K3), or `grok` |
-| `OPENAI_BASE_URL`          | OpenAI API        | Alternate OpenAI-compatible base URL                |
-| `AI_SUPPORTS_IMAGES`       | `auto`            | Detect image input support, or force true/false     |
-| `WEB_SEARCH`               | `false`           | Enable provider-native search                       |
-| `AI_MAX_OUTPUT_TOKENS`     | Provider-specific | Completion budget; K3 defaults to `131072`          |
-| `AI_TIMEOUT_MS`            | `35000`           | Total bounded provider request time                 |
-| `RATE_LIMIT_PER_MINUTE`    | `10`              | Triggered requests per user/chat fixed window       |
-| `MAX_CONTEXT_MESSAGES`     | `20`              | Maximum model context message count                 |
-| `MAX_CONTEXT_CHARS`        | `30000`           | Approximate context character budget                |
-| `MAX_RETAINED_MESSAGES`    | `100`             | Stored messages per chat/topic epoch                |
-| `MAX_IMAGE_BYTES`          | `5242880`         | Maximum downloaded Telegram image size              |
-| `GITHUB_REPOSITORIES_JSON` | Disabled          | Allowed `/issue` aliases mapped to repositories     |
-| `ALLOWED_ISSUE_USER_IDS`   | Disabled          | Telegram users allowed to publish GitHub issues     |
+| Variable                   | Default           | Purpose                                                              |
+| -------------------------- | ----------------- | -------------------------------------------------------------------- |
+| `AI_PROVIDER`              | `moonshot`        | `claude`, `openai`, `moonshot` (Kimi K3), or `grok`                  |
+| `OPENAI_BASE_URL`          | OpenAI API        | Alternate OpenAI-compatible base URL                                 |
+| `OPENAI_REASONING_EFFORT`  | Model default     | OpenAI reasoning: `none`, `low`, `medium`, `high`, `xhigh`, or `max` |
+| `AI_SUPPORTS_IMAGES`       | `auto`            | Detect image input support, or force true/false                      |
+| `WEB_SEARCH`               | `false`           | Enable provider-native search                                        |
+| `AI_MAX_OUTPUT_TOKENS`     | Provider-specific | Completion budget; K3 defaults to `131072`                           |
+| `AI_TIMEOUT_MS`            | `35000`           | Total bounded provider request time                                  |
+| `RATE_LIMIT_PER_MINUTE`    | `10`              | Triggered requests per user/chat fixed window                        |
+| `MAX_CONTEXT_MESSAGES`     | `20`              | Maximum model context message count                                  |
+| `MAX_CONTEXT_CHARS`        | `30000`           | Approximate context character budget                                 |
+| `MAX_RETAINED_MESSAGES`    | `100`             | Stored messages per chat/topic epoch                                 |
+| `MAX_IMAGE_BYTES`          | `5242880`         | Maximum downloaded Telegram image size                               |
+| `GITHUB_REPOSITORIES_JSON` | Disabled          | Allowed `/issue` aliases mapped to repositories                      |
+| `ALLOWED_ISSUE_USER_IDS`   | Disabled          | Telegram users allowed to publish GitHub issues                      |
 
 See [`.env.example`](.env.example) for every setting. `AI_MODEL`, API keys, bot identity,
 and the webhook secret are always required and validated at startup. Use `AI_MODEL=kimi-k3`
 with `AI_PROVIDER=moonshot`.
+
+The example configuration uses `AI_PROVIDER=openai`, `AI_MODEL=gpt-6-luna`,
+`OPENAI_REASONING_EFFORT=medium`, and `AI_MAX_OUTPUT_TOKENS=8192`. The token budget covers
+both reasoning and the visible reply; the system prompt still requests concise answers.
+OpenAI web search uses the Responses API, while ordinary chat and image requests use Chat
+Completions. The reasoning setting is applied to both endpoints and ignored by other
+providers.
 
 Moonshot search uses Kimi K3's built-in `$web_search` tool. Moonshot currently labels web
 search as being updated and does not recommend it for production use in the near term. Its

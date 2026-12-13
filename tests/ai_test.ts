@@ -50,6 +50,60 @@ Deno.test("per-call options can disable configured web search", async () => {
   assert.equal(requestBody?.store, undefined);
 });
 
+Deno.test("OpenAI reasoning settings reach both endpoints without leaking to Grok", async () => {
+  for (const provider of ["openai", "grok"] as const) {
+    for (const webSearch of [false, true]) {
+      for (const effort of [undefined, "none", "medium"] as const) {
+        let requestBody: Record<string, unknown> | undefined;
+        const fetcher = ((_input: RequestInfo | URL, init?: RequestInit) => {
+          requestBody = JSON.parse(String(init?.body));
+          return Promise.resolve(Response.json(
+            webSearch
+              ? {
+                status: "completed",
+                output: [{
+                  type: "message",
+                  content: [{ type: "output_text", text: "ok" }],
+                }],
+              }
+              : { choices: [{ message: { content: "ok" }, finish_reason: "stop" }] },
+          ));
+        }) as typeof fetch;
+        const client = new ProviderAIClient(
+          testConfig({
+            aiProvider: provider,
+            aiModel: provider === "openai" ? "gpt-6-luna" : "grok-4",
+            openAIReasoningEffort: effort,
+            maxOutputTokens: 8192,
+            webSearch,
+          }),
+          fetcher,
+        );
+        assert.equal(
+          (await client.generate("system", [{ role: "user", content: "hi" }])).text,
+          "ok",
+        );
+        const expected = provider === "openai" ? effort : undefined;
+        assert.deepEqual(
+          requestBody?.reasoning,
+          webSearch && expected ? { effort: expected } : undefined,
+        );
+        assert.equal(requestBody?.reasoning_effort, webSearch ? undefined : expected);
+        assert.equal(
+          requestBody?.[
+            webSearch
+              ? "max_output_tokens"
+              : provider === "openai"
+              ? "max_completion_tokens"
+              : "max_tokens"
+          ],
+          8192,
+        );
+      }
+    }
+  }
+});
+
 Deno.test("OpenAI does not double-count reasoning token details", async () => {
   const fetcher = (() =>
     Promise.resolve(Response.json({

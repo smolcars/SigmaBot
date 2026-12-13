@@ -287,6 +287,9 @@ export class ProviderAIClient implements AIGateway {
     if (this.config.aiProvider === "moonshot") {
       body.reasoning_effort = "max";
     }
+    if (this.config.aiProvider === "openai" && this.config.openAIReasoningEffort) {
+      body.reasoning_effort = this.config.openAIReasoningEffort;
+    }
     const data = await this.fetchJson<OpenAIResponse>(
       url,
       {
@@ -424,6 +427,9 @@ export class ProviderAIClient implements AIGateway {
             })),
           ],
           tools: [{ type: "web_search" }],
+          ...(this.config.aiProvider === "openai" && this.config.openAIReasoningEffort && {
+            reasoning: { effort: this.config.openAIReasoningEffort },
+          }),
           max_output_tokens: this.config.maxOutputTokens,
           store: false,
         },

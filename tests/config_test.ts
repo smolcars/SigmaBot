@@ -44,6 +44,21 @@ Deno.test("loadConfig parses required values and secure defaults", () => {
   assert.equal(config.github, undefined);
 });
 
+Deno.test("loadConfig validates optional OpenAI reasoning effort", () => {
+  assert.equal(loadConfig(env()).openAIReasoningEffort, undefined);
+  for (const effort of ["none", "low", "medium", "high", "xhigh", "max"]) {
+    assert.equal(
+      loadConfig(env({ OPENAI_REASONING_EFFORT: ` ${effort.toUpperCase()} ` }))
+        .openAIReasoningEffort,
+      effort,
+    );
+  }
+  assert.throws(
+    () => loadConfig(env({ OPENAI_REASONING_EFFORT: "minimal" })),
+    /OPENAI_REASONING_EFFORT/,
+  );
+});
+
 Deno.test("loadConfig parses GitHub App issue publishing configuration", () => {
   const config = loadConfig(env(githubEnv()));
 

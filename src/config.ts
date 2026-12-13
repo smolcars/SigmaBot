@@ -22,6 +22,7 @@ export interface AppConfig {
   aiModel: string;
   aiSupportsImages: ImageSupportMode;
   openAIBaseUrl: string;
+  openAIReasoningEffort?: "none" | "low" | "medium" | "high" | "xhigh" | "max";
   webSearch: boolean;
   maxOutputTokens: number;
   aiTimeoutMs: number;
@@ -238,6 +239,26 @@ function readImageSupport(value: string | undefined): ImageSupportMode {
   throw new Error("AI_SUPPORTS_IMAGES must be auto, true, or false");
 }
 
+function readOpenAIReasoningEffort(
+  value: string | undefined,
+): AppConfig["openAIReasoningEffort"] {
+  const normalized = value?.trim().toLowerCase();
+  if (!normalized) return undefined;
+  switch (normalized) {
+    case "none":
+    case "low":
+    case "medium":
+    case "high":
+    case "xhigh":
+    case "max":
+      return normalized;
+    default:
+      throw new Error(
+        "OPENAI_REASONING_EFFORT must be none, low, medium, high, xhigh, or max",
+      );
+  }
+}
+
 function validateEndpointUrl(
   value: string,
   name: "OPENAI_BASE_URL" | "PUBLIC_URL",
@@ -337,6 +358,7 @@ export function loadConfig(
     openAIBaseUrl: validateOpenAIBaseUrl(
       env.OPENAI_BASE_URL?.trim() || "https://api.openai.com/v1",
     ),
+    openAIReasoningEffort: readOpenAIReasoningEffort(env.OPENAI_REASONING_EFFORT),
     webSearch,
     maxOutputTokens,
     aiTimeoutMs: readInteger(env, "AI_TIMEOUT_MS", 35_000, 1_000, 50_000),
